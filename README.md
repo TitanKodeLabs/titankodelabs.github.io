@@ -1,12 +1,9 @@
-# TitanKode Labs — web oficial (borrador)
+# TitanKode Labs — web oficial
 
-Portal estático sin dependencias, sin backend y sin instalación. Abrir `index.html` para probarlo localmente. El catálogo está en el bloque JSON `catalog-data` de index.html; añadir proyectos solo cuando se disponga de información verificada. Las fichas no incluyen descargas ficticias.
+Portal estático alojado en GitHub Pages. Abrir `index.html` para vista previa local.
 
-## Publicación
-1. Completar la seguridad de la cuenta GitHub (2FA, recuperación y privacidad de correo).
-2. Crear en TitanKodeLabs un repositorio público llamado `titankodelabs.github.io`.
-3. Subir los archivos de esta carpeta a la raíz del repositorio (no subir el ZIP como único archivo).
-4. En Settings > Pages, elegir Deploy from a branch, main y /(root), y guardar.
-5. Comprobar la URL https://titankodelabs.github.io y los enlaces sociales.
+El catálogo muestra únicamente Titan Audio Converter. La descarga está pendiente de la validación del paquete y publicación del Release. Para añadirla, sustituir el aviso `release-note` por un enlace al archivo real de GitHub Releases.
 
-Antes de publicar: confirmar dirección de contacto y redes, revisar texto de privacidad y preparar políticas individuales de aplicaciones según su tratamiento real de datos. No publicar código laboral, secretos ni credenciales.
+Actualizar desde el repositorio local: copiar estos archivos a su raíz, revisar `git status`, crear un commit y ejecutar `git push`. No sustituir ni eliminar la carpeta `.git`.
+
+Revisar las capturas antes de publicación.
