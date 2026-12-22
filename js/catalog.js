@@ -45,7 +45,7 @@
       : `<span class="btn disabled" aria-disabled="true">Descargar ZIP</span>`}
     ${button(detailsUrl(product), 'Ver ficha', true)}
   </div>`;
-  const card = product => `<article class="card${product.screenshots?.[0] ? ' catalog-card' : ''}" data-product="${e(product.id)}">
+  const card = product => `<article class="card" data-product="${e(product.id)}">
     <div class="card-content"><div class="card-heading">${icon(product)}<div>
       ${meta(product)}<h3>${product.status === 'upcoming' ? e(product.name) : `<a href="${e(detailsUrl(product))}">${e(product.name)}</a>`}</h3>
     </div></div>
@@ -54,7 +54,6 @@
     ${product.category ? `<p class="card-category">${e(product.category)}</p>` : ''}
     ${tagList(product)}
     ${product.status !== 'upcoming' ? actions(product) : ''}</div>
-    ${product.screenshots?.[0] ? capture(product.screenshots[0]) : ''}
   </article>`;
 
   function spotlight(product) {
