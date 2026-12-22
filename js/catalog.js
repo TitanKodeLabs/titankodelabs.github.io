@@ -52,7 +52,6 @@
     ${product.motto ? `<p class="product-motto">${e(product.motto)}</p>` : ''}
     <p>${e(product.description)}</p>
     ${product.category ? `<p class="card-category">${e(product.category)}</p>` : ''}
-    ${tagList(product)}
     ${product.status !== 'upcoming' ? actions(product) : ''}</div>
   </article>`;
 
