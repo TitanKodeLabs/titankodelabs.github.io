@@ -1,0 +1,2 @@
+Copiar index.html y las carpetas data y js sobre el repositorio de la web. Conservar assets, privacidad.html, README.md y .git.
+Para futuras publicaciones editar data/software.js: cambiar status a available, incorporar fecha ISO, versión, imágenes, enlaces y datos del programa. La portada elige automáticamente la fecha más reciente. Los nombres de los proyectos próximos son provisionales.

@@ -1,18 +1,157 @@
 (() => {
   'use strict';
+
   const items = window.TK_SOFTWARE || [];
-  const escape = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const e = escape;
-  const available = items.filter(x => x.status === 'available').sort((a,b) => b.date.localeCompare(a.date));
-  const upcoming = items.filter(x => x.status === 'upcoming');
-  const button = (url, label, secondary=false) => `<a class="btn${secondary?' secondary':''}" href="${e(url)}">${e(label)}</a>`;
-  const icon = x => x.icon ? `<img class="catalog-icon" src="${e(x.icon)}" alt="" loading="lazy">` : `<div class="code" aria-hidden="true">${e(x.symbol || 'TK')}</div>`;
-  const featured = available[0];
-  if (featured) {
-    const x = featured;
-    document.getElementById('featured').innerHTML = `<article class="product" id="${e(x.id)}"><div class="product-info"><img class="app-icon" src="${e(x.icon)}" alt=""><div class="eyebrow">${e(x.category)}</div><h3>${e(x.name)}</h3><p class="product-motto">${e(x.motto)}</p><p>${e(x.description)}</p><div class="tags"><span class="available">Disponible</span><span>v${e(x.version)}</span><span>Gratuito</span><span>Sin publicidad</span><span>Procesamiento local</span></div><div class="actions">${button(x.download,'Descargar gratis')}${button(x.repo,'Ver en GitHub',true)}</div><p class="release-note">${e(x.size)} · Windows x64 · ZIP portable</p></div><div><img class="screen" src="${e(x.image)}" alt="Captura del programa"><p class="caption">Captura real de la aplicación.</p></div></article><div class="features">${(x.features||[]).map(([title,desc])=>`<div><h3>${e(title)}</h3><p>${e(desc)}</p></div>`).join('')}</div><details class="setup"><summary>Instalación, requisitos y licencias</summary><p>${e(x.setup)}</p><p>Windows 10 y 11 x64 (plataformas objetivo). El ejecutable sin firma puede mostrar avisos de reputación de Windows.</p><p><a href="${e(x.repo)}/releases/latest">Versiones y archivos de verificación</a> · <a href="${e(x.repo)}/blob/main/LICENSE.txt">Licencia de uso</a> · <a href="${e(x.repo)}/blob/main/SOURCES.md">Fuentes de terceros</a> · <a href="${e(x.repo)}/blob/main/THIRD_PARTY_NOTICES.md">Avisos de terceros</a></p></details>`;
-  } else document.getElementById('destacado').hidden = true;
-  document.getElementById('catalog').innerHTML = available.map(x => `<article class="card">${icon(x)}<div class="meta"><span class="status available">Disponible</span><span>v${e(x.version)}</span></div><div class="eyebrow">${e(x.category)}</div><h3>${e(x.name)}</h3><p>${e(x.description)}</p><div class="actions">${button(x.download,'Descargar')}${button(x.repo,'Detalles',true)}</div></article>`).join('') || '<p class="empty">Todavía no hay lanzamientos publicados.</p>';
-  document.getElementById('upcoming').innerHTML = upcoming.map(x => `<article class="card upcoming-card">${icon(x)}<div class="meta"><span class="status">En desarrollo</span></div><div class="eyebrow">${e(x.category)}</div><h3>${e(x.name)}</h3><p>${e(x.description)}</p></article>`).join('');
-  if (!upcoming.length) document.getElementById('proximamente').hidden = true;
+  const e = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+  const published = product =>
+    product.status === 'available' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(product.date || '') &&
+    product.release?.verified === true &&
+    Boolean(product.release.zip);
+  const download = product =>
+    published(product) && product.release?.verified === true && product.release.zip
+      ? product.release.zip : null;
+  const detailsUrl = product => `producto.html?app=${encodeURIComponent(product.id)}`;
+  const button = (url, label, secondary = false) => url
+    ? `<a class="btn${secondary ? ' secondary' : ''}" href="${e(url)}">${e(label)}</a>` : '';
+  const statusText = product => published(product)
+    ? 'Disponible'
+    : product.status === 'upcoming' ? 'En desarrollo' : 'Pendiente de publicación';
+  const meta = product => `<div class="meta">
+    <span class="status${published(product) ? ' available' : ''}">${statusText(product)}</span>
+    ${product.version ? `<span>v${e(product.version)}</span>` : ''}
+    ${product.platform ? `<span>${e(product.platform)}</span>` : ''}
+  </div>`;
+  const icon = (product, className = 'catalog-icon') => product.icon
+    ? `<img class="${className}" src="${e(product.icon)}" alt="" width="62" height="62">`
+    : product.symbol ? `<span class="code" aria-hidden="true">${e(product.symbol)}</span>` : '';
+  const tags = product => [product.distribution, ...(product.tags || [])].filter(Boolean);
+  const tagList = product => {
+    const labels = tags(product);
+    return labels.length
+      ? `<div class="tags">${labels.map(tag => `<span>${e(tag)}</span>`).join('')}</div>`
+      : '';
+  };
+  const capture = ({ src, alt }) => `<figure>
+    <a class="screen-link" href="${e(src)}" aria-label="Ampliar captura: ${e(alt)}">
+      <img class="screen" src="${e(src)}" alt="${e(alt)}" loading="lazy">
+    </a><figcaption class="caption">${e(alt)}</figcaption>
+  </figure>`;
+  const actions = product => `<div class="actions">
+    ${download(product)
+      ? button(download(product), 'Descargar ZIP')
+      : `<span class="btn disabled" aria-disabled="true">Descargar ZIP</span>`}
+    ${button(detailsUrl(product), 'Ver ficha', true)}
+  </div>`;
+  const card = product => `<article class="card${product.screenshots?.[0] ? ' catalog-card' : ''}" data-product="${e(product.id)}">
+    <div class="card-content"><div class="card-heading">${icon(product)}<div>
+      ${meta(product)}<h3>${product.status === 'upcoming' ? e(product.name) : `<a href="${e(detailsUrl(product))}">${e(product.name)}</a>`}</h3>
+    </div></div>
+    ${product.motto ? `<p class="product-motto">${e(product.motto)}</p>` : ''}
+    <p>${e(product.description)}</p>
+    ${product.category ? `<p class="card-category">${e(product.category)}</p>` : ''}
+    ${tagList(product)}
+    ${product.status !== 'upcoming' ? actions(product) : ''}</div>
+    ${product.screenshots?.[0] ? capture(product.screenshots[0]) : ''}
+  </article>`;
+
+  function spotlight(product) {
+    const screenshot = product.screenshots?.[0];
+    return `<article class="product" data-product="${e(product.id)}">
+      <div>
+        <div class="product-id">${icon(product, 'app-icon')}<div>
+          ${meta(product)}<h3>${e(product.name)}</h3>
+        </div></div>
+        ${product.motto ? `<p class="product-motto">${e(product.motto)}</p>` : ''}
+        <p>${e(product.description)}</p>
+        ${tagList(product)}
+        <ul class="feature-list">${(product.features || []).map(([title]) => `<li>${e(title)}</li>`).join('')}</ul>
+        ${actions(product)}
+        ${download(product) && product.size ? `<p class="release-note">${e(product.size)} · ZIP portable</p>` : ''}
+      </div>
+      ${screenshot ? capture(screenshot) : ''}
+    </article>`;
+  }
+
+  function renderDetails(container) {
+    const id = new URLSearchParams(location.search).get('app');
+    const product = items.find(item => item.id === id);
+    if (!product) {
+      container.innerHTML = '<h1>Programa no encontrado</h1><a class="text-link" href="index.html#catalogo">Volver al catálogo</a>';
+      return;
+    }
+    document.title = `${product.name} | TitanKode Labs`;
+    const zip = download(product);
+    const links = published(product) ? [...(product.links || [])] : [];
+    if (product.release?.verified === true && zip && product.release.github) {
+      links.unshift(['GitHub Releases', product.release.github]);
+    }
+    const features = (product.features || []).map(([title, description]) =>
+      `<div><h3>${e(title)}</h3>${description ? `<p>${e(description)}</p>` : ''}</div>`).join('');
+    const screenshots = (product.screenshots || []).map(capture).join('');
+    const changes = (product.changes || []).map(({ version, notes }) =>
+      `<div class="info"><h3>v${e(version)}</h3><ul>${notes.map(note => `<li>${e(note)}</li>`).join('')}</ul></div>`).join('');
+    const licenseInfo = [
+      tagList(product),
+      links.length ? `<ul>${links.map(([label, url]) => `<li><a href="${e(url)}">${e(label)}</a></li>`).join('')}</ul>` : ''
+    ].filter(Boolean).join('');
+    container.innerHTML = `
+      <p><a class="text-link" href="index.html#catalogo">Volver al catálogo</a></p>
+      <div class="product-id">${icon(product, 'app-icon')}<div>
+        ${meta(product)}<h1>${e(product.name)}</h1>
+      </div></div>
+      <div class="detail-intro">
+        ${product.motto ? `<p class="product-motto">${e(product.motto)}</p>` : ''}
+        <p>${e(product.description)}</p>
+        <div class="actions">
+          ${zip ? button(zip, 'Descargar ZIP') : '<span class="btn disabled" aria-disabled="true">Descargar ZIP</span>'}
+        </div>
+      </div>
+      ${features ? `<section class="detail-section"><h2>Características</h2><div class="features">${features}</div></section>` : ''}
+      ${screenshots ? `<section class="detail-section"><h2>Capturas</h2><div class="gallery">${screenshots}</div></section>` : ''}
+      ${product.setup || product.requirements?.length || changes ? `<section class="detail-section"><h2>Instalación y requisitos</h2>
+        ${product.setup || product.requirements?.length ? `<div class="info">
+          ${product.setup ? `<p>${e(product.setup)}</p>` : ''}
+          ${product.requirements?.length ? `<ul>${product.requirements.map(text => `<li>${e(text)}</li>`).join('')}</ul>` : ''}
+        </div>` : ''}
+        ${changes ? `<div class="change-history"><h3>Historial de cambios</h3><div class="details-grid">${changes}</div></div>` : ''}
+      </section>` : ''}
+      ${licenseInfo ? `<section class="detail-section"><h2>Licencia y enlaces</h2><div class="info">${licenseInfo}</div></section>` : ''}`;
+  }
+
+  const details = document.getElementById('product-detail');
+  if (details) {
+    renderDetails(details);
+    return;
+  }
+  const available = items.filter(published).sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name, 'es'));
+  const stagedFeatured = items.find(product => product.featured && product.status === 'staged');
+  const current = stagedFeatured &&
+    (!available[0] || !stagedFeatured.featuredThrough || available[0].date <= stagedFeatured.featuredThrough)
+      ? stagedFeatured : available[0];
+  if (current) {
+    document.getElementById('featured').innerHTML = spotlight(current);
+  } else {
+    document.getElementById('destacado').hidden = true;
+    document.querySelector('nav a[href="#destacado"]')?.setAttribute('hidden', '');
+  }
+  const catalog = items.filter(product => published(product) || product.status === 'staged')
+    .sort((a, b) =>
+      Number(b.id === current?.id) - Number(a.id === current?.id) ||
+      Number(b.status === 'staged') - Number(a.status === 'staged') ||
+      (b.date || '').localeCompare(a.date || '') ||
+      a.name.localeCompare(b.name, 'es'));
+  document.getElementById('catalog').innerHTML =
+    catalog.map(card).join('') || '<p class="sub">Todavía no hay lanzamientos publicados.</p>';
+
+  const upcoming = items.filter(product => product.status === 'upcoming');
+  const upcomingGrid = document.getElementById('upcoming');
+  upcomingGrid.innerHTML = upcoming.map(card).join('');
+  upcomingGrid.hidden = upcoming.length === 0;
+  if (!upcoming.length) {
+    document.getElementById('proximamente').hidden = true;
+    for (const link of document.querySelectorAll('a[href="#proximamente"]')) link.hidden = true;
+  }
 })();
